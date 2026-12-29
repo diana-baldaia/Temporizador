@@ -17,7 +17,7 @@
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Barlow Semi Condensed",system-ui,sans-serif;font-size:18px}
-main{max-width:30rem;margin:auto;padding:1.5rem 1.25rem}
+main{max-width:30rem;margin:auto;padding:1.5rem 1.25rem 7rem}
 h1{font-size:1.1rem;margin:0;color:var(--soft);font-weight:600}
 #time{font-size:clamp(4rem,21vw,6.5rem);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1;margin:.5rem 0 0}
 #time{color:var(--go)}
@@ -38,23 +38,26 @@ svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:.25rem}
 #tname{display:flex;align-items:center;gap:.5rem;font-weight:700;font-size:1.3rem}
 #cfgBtn{font-size:1.4rem;line-height:1;padding:.35rem .6rem}
-#bottom{display:flex;gap:.5rem;margin-top:1.5rem}
+#bottom{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;gap:.5rem;padding:.6rem max(1.25rem,calc((100vw - 30rem)/2));padding-bottom:calc(.6rem + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
+.page{display:none;position:fixed;inset:0;z-index:20;overflow:auto;background:var(--bg);padding:1rem max(1.25rem,calc((100vw - 30rem)/2)) 3rem;padding-top:calc(1rem + env(safe-area-inset-top,0px))}
+.page.open{display:block}
+.back{margin-bottom:.75rem}
 #bottom button{flex:1;display:flex;justify-content:center;padding:.55rem}
 .tab.on{box-shadow:inset 0 -4px 0 var(--run)}
 #menuBtn{font-size:1.6rem;line-height:1}
-#menu{display:none;margin-top:.5rem}
+#menu{display:none;position:fixed;z-index:15;right:max(1.25rem,calc((100vw - 30rem)/2));bottom:calc(4.6rem + env(safe-area-inset-bottom,0px));width:13rem;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25);padding:.3rem}
 #menu.open{display:block}
-#menu button{width:100%;text-align:left}
-#hist{display:none;margin-top:.75rem}
-#hist.open{display:block}
+#menu button{width:100%;text-align:left;border:0}
+#hist{margin:0}
+
 #hist ul{margin:.5rem 0}
 .ot{color:var(--run);font-weight:600}
 #hist summary{display:flex;justify-content:space-between;cursor:pointer;width:100%}
 #hist li{display:block}
 #hist details ul{margin:.4rem 0 .2rem;padding-left:1rem}
 #hist details li{border:0;padding:.15rem 0;display:flex;justify-content:space-between;color:var(--soft)}
-#set{display:none;margin:.5rem 0 1rem;padding:.75rem;border:1px solid var(--line);border-radius:8px}
-#set.open{display:block}
+#set{margin:0}
+
 #set select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:.5rem}
 #set .row{justify-content:space-between}
 #nm{width:12rem}
@@ -88,7 +91,7 @@ svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 <body>
 <main>
 <div class="head"><span id="tname"><span id="tico"></span><span id="tnm"></span></span><button id="cfgBtn" aria-label="Preferências" title="Preferências">&#9881;</button></div>
-<div id="set"><h1>Preferências</h1>
+<div id="set" class="page"><button class="back" id="setBack">&larr; Voltar</button><h1>Preferências</h1>
 <div class="row"><label for="nm">Nome</label><input id="nm" maxlength="20"></div>
 <div class="row"><label>Ícone</label><div id="icons"></div></div>
 <div class="row"><label>Cor</label><div id="colors"></div></div>
@@ -110,7 +113,7 @@ svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 <p id="sync"></p>
 <div id="bottom"><span id="tabs" style="display:contents"></span><button id="menuBtn" aria-label="Menu">&#9776;</button></div>
 <div id="menu"><button id="histBtn">Histórico semanal</button></div>
-<div id="hist"><h1 id="hh">Histórico semanal</h1><ul id="histList"></ul>
+<div id="hist" class="page"><button class="back" id="histBack">&larr; Voltar</button><h1 id="hh">Histórico semanal</h1><ul id="histList"></ul>
 <div class="row"><button id="demoBtn">Gerar semana de teste</button><button id="demoRm">Remover dados de teste</button></div></div>
 </main>
 <script>
@@ -301,9 +304,14 @@ $("#reset").onclick=e=>{
   R.timers[cur]=s={...mk(s.name,s.icon,s.goal,s.color),history:s.history,mode:s.mode,wstart:s.wstart,excl:s.excl,pstart:s.pstart};
   save();drawHist();
 };
-$("#menuBtn").onclick=()=>$("#menu").classList.toggle("open");
-$("#histBtn").onclick=()=>{$("#hist").classList.toggle("open");drawHist();$("#hist").scrollIntoView({behavior:"smooth"})};
-$("#cfgBtn").onclick=()=>{$("#set").classList.toggle("open");drawSet()};
+$("#menuBtn").onclick=e=>{e.stopPropagation();$("#menu").classList.toggle("open")};
+document.addEventListener("click",e=>{if(!e.target.closest("#menu"))$("#menu").classList.remove("open")});
+function openPage(id){$("#menu").classList.remove("open");$(id).classList.add("open");$(id).scrollTop=0;history.pushState({p:id},"")}
+function closePages(){document.querySelectorAll(".page.open").forEach(e=>e.classList.remove("open"))}
+addEventListener("popstate",closePages);
+$("#setBack").onclick=$("#histBack").onclick=()=>history.back();
+$("#histBtn").onclick=()=>{openPage("#hist");drawHist()};
+$("#cfgBtn").onclick=()=>{openPage("#set");drawSet()};
 setInterval(draw,500);
 enable();
 $("#sync").textContent="Guardado neste dispositivo.";
